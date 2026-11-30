@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FloodGuard Alarm Panel</title>
+<style>
+:root{--navy:#042561;--navy2:#0c2f65;--cyan:#5de2ff;--ice:#b6eaf6;--teal:#94d0cc;--ok:#3ddc97;--warn:#ffc83d;--bad:#ff4d5e;--bg:#e9f1fa}
+*{box-sizing:border-box;margin:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--navy);color:var(--ice);min-height:100vh;display:flex;justify-content:center}
+.app{width:100%;max-width:480px;min-height:100vh;display:flex;flex-direction:column;position:relative;background:linear-gradient(180deg,#042561 0%,#0a3a7a 100%)}
+header{padding:18px 18px 8px;text-align:center}
+h1{font-size:30px;letter-spacing:.12em;text-transform:uppercase;color:var(--ice);font-weight:800}
+.sub{font-size:13px;color:var(--cyan);margin-top:4px}
+.sim{display:inline-block;margin-top:8px;font-size:11px;font-weight:700;letter-spacing:.08em;padding:4px 10px;border-radius:99px;background:rgba(255,200,61,.15);color:var(--warn);border:1px solid var(--warn)}
+main{flex:1;padding:8px 16px 90px}
+.tab{display:none}.tab.on{display:block}
+.card{background:var(--navy2);border:2px solid var(--teal);border-radius:20px;padding:16px;margin-top:12px}
+.card h2{font-size:15px;color:var(--cyan);text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px}
+.status{display:flex;align-items:center;gap:10px;font-weight:800;font-size:22px;justify-content:center;margin:6px 0 10px}
+.dot{width:16px;height:16px;border-radius:50%;background:var(--ok);box-shadow:0 0 12px var(--ok)}
+.st-warn .dot{background:var(--warn);box-shadow:0 0 12px var(--warn)}
+.st-bad .dot{background:var(--bad);box-shadow:0 0 16px var(--bad);animation:blink .5s infinite}
+@keyframes blink{50%{opacity:.2}}
+.tank{display:flex;justify-content:center;gap:18px;align-items:flex-end}
+svg{display:block}
+.readout{font-size:40px;font-weight:800;color:#fff;text-align:center}
+.readout small{font-size:16px;color:var(--cyan)}
+input[type=range]{width:100%;accent-color:var(--cyan);height:36px}
+.row{display:flex;justify-content:space-between;font-size:12px;color:var(--cyan)}
+.btns{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}
+button{font:inherit;font-weight:700;border:0;border-radius:14px;padding:13px 16px;background:var(--cyan);color:var(--navy);flex:1;min-width:120px;cursor:pointer}
+button.ghost{background:transparent;border:2px solid var(--teal);color:var(--ice)}
+button.ok{background:var(--ok)}button.no{background:var(--bad);color:#fff}
+.led{display:flex;gap:10px;justify-content:center;margin:6px 0}
+.led i{width:22px;height:22px;border-radius:50%;background:#26416f;border:2px solid #3c5b8f}
+.led.on i{background:var(--bad);border-color:#ff9aa4;box-shadow:0 0 14px var(--bad);animation:blink .5s infinite}
+.led.on i:nth-child(2){animation-delay:.25s}
+.notif{position:fixed;left:50%;top:-120px;transform:translateX(-50%);width:min(440px,94vw);background:#fff;color:#111;border-radius:18px;padding:12px 14px;display:flex;gap:12px;align-items:center;box-shadow:0 10px 30px rgba(0,0,0,.4);transition:top .45s cubic-bezier(.2,.9,.3,1.2);z-index:20}
+.notif.show{top:12px}
+.notif .ic{width:38px;height:38px;border-radius:10px;background:var(--navy);color:var(--cyan);display:grid;place-items:center;font-weight:800;flex:none}
+.notif b{font-size:14px}.notif p{font-size:13px;color:#333;margin-top:2px}.notif small{color:#777;font-size:11px}
+nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;display:flex;background:#031a45;border-top:2px solid var(--teal);z-index:10;padding-bottom:env(safe-area-inset-bottom)}
+nav button{background:none;color:var(--ice);border-radius:0;padding:12px 4px;font-size:12px;min-width:0;opacity:.65}
+nav button.on{opacity:1;color:var(--cyan);box-shadow:inset 0 3px 0 var(--cyan)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
+.stats div{background:#06306f;border-radius:14px;padding:10px 4px}
+.stats b{display:block;font-size:26px;color:#fff}.stats span{font-size:11px;color:var(--cyan)}
+table{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}
+td,th{padding:8px 4px;text-align:center;border-bottom:1px solid #1d4a8c}
+th{color:var(--cyan);font-size:12px;text-transform:uppercase}
+.bars{display:flex;align-items:flex-end;gap:6px;height:110px;margin-top:10px;border-bottom:2px solid var(--teal);padding:0 4px}
+.bars div{flex:1;border-radius:6px 6px 0 0;background:var(--cyan);position:relative;min-height:3px}
+.bars div.fail{background:var(--bad)}
+.bars span{position:absolute;top:-17px;left:0;right:0;text-align:center;font-size:11px;color:#fff}
+.field{display:flex;gap:10px;margin-top:10px;align-items:center}
+.field label{font-size:13px;color:var(--cyan);flex:none}
+input[type=number]{flex:1;font:inherit;font-size:18px;padding:10px;border-radius:12px;border:2px solid var(--teal);background:#031a45;color:#fff;min-width:0}
+.steps{list-style:none;padding:0;counter-reset:s}
+.steps li{counter-increment:s;display:flex;gap:12px;margin:12px 0;font-size:15px;line-height:1.4;align-items:flex-start}
+.steps li:before{content:counter(s);flex:none;width:30px;height:30px;border-radius:50%;background:var(--cyan);color:var(--navy);font-weight:800;display:grid;place-items:center}
+.sdg{display:flex;gap:12px;align-items:center;margin:10px 0}
+.sdg b{flex:none;width:56px;height:56px;border-radius:12px;display:grid;place-items:center;font-size:22px;color:#fff}
+.sdg p{font-size:14px;line-height:1.35}
+.note{font-size:12px;color:#8fb6d8;margin-top:10px;line-height:1.4}
+.empty{font-size:14px;color:var(--cyan);text-align:center;padding:14px}
+.team{text-align:center;font-size:12px;color:var(--teal);margin-top:16px;text-transform:uppercase;letter-spacing:.08em}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+  <h1>Flood Guard</h1>
+  <div class="sub">How can we warn people early when water starts to rise?</div>
+  <span class="sim">SIMULATION – NOT A LIVE SENSOR</span>
+</header>
+
+<div class="notif" id="notif" role="alert">
+  <div class="ic">FG</div>
+  <div><b>FloodGuard ⚠ Flood alert</b><p id="notifTxt">Water has reached the warning level.</p><small>now</small></div>
+</div>
+
+<main>
+<!-- PANEL -->
+<section class="tab on" id="t-panel">
+  <div class="card" id="statusCard">
+    <div class="status st-ok" id="status"><span class="dot"></span><span id="stText">SAFE</span></div>
+    <div class="tank">
+      <svg width="150" height="210" viewBox="0 0 150 210" aria-label="Water tank">
+        <defs><clipPath id="cp"><rect x="14" y="10" width="122" height="190" rx="10"/></clipPath></defs>
+        <rect x="14" y="10" width="122" height="190" rx="10" fill="#031a45" stroke="#94d0cc" stroke-width="4"/>
+        <g clip-path="url(#cp)">
+          <rect id="water" x="14" y="200" width="122" height="0" fill="#2aa9e0"/>
+          <path id="wave" d="" fill="#5de2ff" opacity=".7"/>
+        </g>
+        <line id="thLine" x1="8" x2="142" y1="100" y2="100" stroke="#ff4d5e" stroke-width="3" stroke-dasharray="8 5"/>
+        <text x="142" y="94" font-size="11" fill="#ff9aa4" text-anchor="end">alarm level</text>
+        <circle cx="75" cy="188" r="7" fill="#ffc83d"/><text x="75" y="175" font-size="10" fill="#ffc83d" text-anchor="middle">sensor</text>
+      </svg>
+      <div>
+        <div class="readout"><span id="lvl">0</span><small> cm</small></div>
+        <div class="row" style="justify-content:center">water level</div>
+        <div class="led" id="led" style="margin-top:14px"><i></i><i></i><i></i></div>
+        <div class="row" style="justify-content:center">LED lights</div>
+        <div style="text-align:center;font-size:26px;margin-top:8px" id="buz">🔈</div>
+        <div class="row" style="justify-content:center">buzzer</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Raise the water</h2>
+    <input type="range" id="slider" min="0" max="20" step="0.5" value="0" aria-label="Water level in centimetres">
+    <div class="row"><span>0 cm</span><span>20 cm</span></div>
+    <div class="field"><label for="th">Alarm level (cm)</label><input type="number" id="th" min="1" max="19" step="0.5" value="8"></div>
+    <div class="btns">
+      <button id="snd" class="ghost">🔊 Sound: off</button>
+      <button id="rst" class="ghost">↺ Reset</button>
+    </div>
+    <div class="btns"><button id="rec">Save this as a test →</button></div>
+    <p class="note">Move the slider like water rising in the cup. When it passes the alarm level, the LED lights flash, the buzzer sounds and a phone notification appears. Our next step after the prototype is a real phone notification.</p>
+  </div>
+</section>
+
+<!-- TEST LOG -->
+<section class="tab" id="t-log">
+  <div class="card">
+    <h2>Our real prototype tests</h2>
+    <div class="stats">
+      <div><b id="sN">0</b><span>tests</span></div>
+      <div><b id="sOK">0</b><span>alarm worked</span></div>
+      <div><b id="sAvg">–</b><span>avg. cm</span></div>
+    </div>
+    <div class="bars" id="bars"></div>
+    <div class="row" style="margin-top:4px"><span>test 1 →</span><span>cyan = worked, red = failed</span></div>
+  </div>
+  <div class="card">
+    <h2>Add a test from the real prototype</h2>
+    <div class="field"><label for="tcm">Water level (cm)</label><input type="number" id="tcm" min="0" max="50" step="0.5" placeholder="e.g. 8"></div>
+    <div class="btns">
+      <button class="ok" id="addOK">✔ Alarm worked</button>
+      <button class="no" id="addNO">✘ Did not work</button>
+    </div>
+    <p class="note">Enter only what really happened with the prototype. These numbers go into the Result part of the poster.</p>
+  </div>
+  <div class="card" id="logCard"></div>
+  <div class="btns"><button class="ghost" id="clr">Clear all tests</button></div>
+</section>
+
+<!-- HOW -->
+<section class="tab" id="t-how">
+  <div class="card">
+    <h2>How FloodGuard works</h2>
+    <ol class="steps">
+      <li><span>Water rises and reaches the <b>sensor</b> at the bottom of the container.</span></li>
+      <li><span>The water <b>closes the electric circuit</b>.</span></li>
+      <li><span>The battery powers the <b>LED lights and the buzzer</b>.</span></li>
+      <li><span>People hear and see the <b>warning</b> and have time to act.</span></li>
+    </ol>
+    <p class="note">The app is a simulation of this idea plus our next step: a phone notification. It does not read the real prototype.</p>
+  </div>
+  <div class="card">
+    <h2>Where it can help</h2>
+    <p style="font-size:15px;line-height:1.45">Basements, garages and other low places where water can collect without anyone noticing.</p>
+  </div>
+</section>
+
+<!-- SDG -->
+<section class="tab" id="t-sdg">
+  <div class="card">
+    <h2>UN Sustainable Development Goals</h2>
+    <div class="sdg"><b style="background:#fd9d24">11</b><p><b style="all:unset;font-weight:800;color:#fff">Sustainable Cities and Communities</b><br>Warnings help make homes and neighbourhoods safer when floods come.</p></div>
+    <div class="sdg"><b style="background:#3f7e44">13</b><p><b style="all:unset;font-weight:800;color:#fff">Climate Action</b><br>Floods are becoming more frequent. Early warning helps communities prepare and reduce damage.</p></div>
+  </div>
+  <div class="card">
+    <h2>Why this matters to us</h2>
+    <p style="font-size:15px;line-height:1.5">Floods can hurt families and homes, and we want to help people get a warning in time.</p>
+  </div>
+  <div class="team">Filip Ivanovski 9A · Sofija Kornijenko 9A · Yavuz Ismail 9A<br>Project number 6997</div>
+</section>
+</main>
+
+<nav>
+  <button class="on" data-t="panel">Panel</button>
+  <button data-t="log">Tests</button>
+  <button data-t="how">How it works</button>
+  <button data-t="sdg">SDGs</button>
+</nav>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+let level=0, th=8, alarm=false, soundOn=false, ctx=null, osc=null, timer=null, notifTimer=null;
+let tests=[];
+try{tests=JSON.parse(localStorage.getItem('fg_tests')||'[]')}catch(e){tests=[]}
+function save(){try{localStorage.setItem('fg_tests',JSON.stringify(tests))}catch(e){}}
+
+/* tabs */
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.id==='t-'+b.dataset.t));
+  window.scrollTo(0,0);
+});
+
+/* tank drawing: 0-20 cm maps to 190px height */
+const PX=190/20;
+function drawWater(t){
+  const h=level*PX, y=200-h;
+  $('water').setAttribute('y',y);$('water').setAttribute('height',h);
+  let d='';
+  if(h>2){
+    d='M14 '+y;
+    for(let x=0;x<=122;x+=8){d+=' L'+(14+x)+' '+(y+Math.sin(x/12+t/400)*3)}
+    d+=' L136 '+(y+10)+' L14 '+(y+10)+' Z';
+  }
+  $('wave').setAttribute('d',d);
+  const ty=200-th*PX;$('thLine').setAttribute('y1',ty);$('thLine').setAttribute('y2',ty);
+}
+(function loop(t){drawWater(t);requestAnimationFrame(loop)})(0);
+
+/* sound */
+function buzz(on){
+  if(!soundOn){on=false}
+  if(on&&!timer){
+    try{
+      ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();
+      osc=ctx.createOscillator();const g=ctx.createGain();g.gain.value=.08;
+      osc.type='square';osc.frequency.value=880;osc.connect(g);g.connect(ctx.destination);osc.start();
+      let f=false;timer=setInterval(()=>{f=!f;osc.frequency.value=f?660:880},350);
+    }catch(e){}
+  }
+  if(!on&&timer){clearInterval(timer);timer=null;try{osc.stop()}catch(e){}}
+}
+$('snd').onclick=()=>{
+  soundOn=!soundOn;$('snd').textContent=soundOn?'🔊 Sound: on':'🔊 Sound: off';
+  if(soundOn){try{ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();ctx.resume()}catch(e){}}
+  buzz(alarm);
+};
+
+/* state */
+function update(){
+  level=parseFloat($('slider').value);th=Math.max(1,parseFloat($('th').value)||8);
+  $('lvl').textContent=level%1?level.toFixed(1):level;
+  const now=level>=th, rising=level>=th*0.6&&!now;
+  const st=$('status');st.className='status '+(now?'st-bad':rising?'st-warn':'st-ok');
+  $('stText').textContent=now?'ALARM!':rising?'WATER RISING':'SAFE';
+  $('led').classList.toggle('on',now);
+  $('buz').textContent=now?'🔊':'🔈';
+  if(now&&!alarm){showNotif()}
+  if(!now&&alarm){$('notif').classList.remove('show')}
+  alarm=now;buzz(now);
+}
+function showNotif(){
+  $('notifTxt').textContent='Water reached '+level+' cm. Check the basement or garage now.';
+  $('notif').classList.add('show');clearTimeout(notifTimer);
+  notifTimer=setTimeout(()=>$('notif').classList.remove('show'),6000);
+}
+$('slider').oninput=update;$('th').oninput=update;
+$('rst').onclick=()=>{$('slider').value=0;update()};
+$('rec').onclick=()=>{
+  document.querySelector('nav button[data-t=log]').click();
+  $('tcm').value=level||'';
+};
+
+/* tests */
+function addTest(ok){
+  const v=parseFloat($('tcm').value);
+  if(isNaN(v)){$('tcm').focus();return}
+  tests.push({cm:v,ok});save();$('tcm').value='';renderLog();
+}
+$('addOK').onclick=()=>addTest(true);$('addNO').onclick=()=>addTest(false);
+$('clr').onclick=()=>{if(tests.length&&$('clr').dataset.c!=='1'){$('clr').dataset.c='1';$('clr').textContent='Tap again to clear all';setTimeout(()=>{$('clr').dataset.c='';$('clr').textContent='Clear all tests'},3000);return}
+  tests=[];save();$('clr').dataset.c='';$('clr').textContent='Clear all tests';renderLog()};
+function renderLog(){
+  const n=tests.length, okN=tests.filter(t=>t.ok).length;
+  $('sN').textContent=n;$('sOK').textContent=n?okN+' / '+n:0;
+  const okT=tests.filter(t=>t.ok);
+  $('sAvg').textContent=okT.length?(okT.reduce((a,t)=>a+t.cm,0)/okT.length).toFixed(1):'–';
+  const max=Math.max(10,...tests.map(t=>t.cm));
+  $('bars').innerHTML=tests.map(t=>'<div class="'+(t.ok?'':'fail')+'" style="height:'+Math.max(3,t.cm/max*100)+'%"><span>'+t.cm+'</span></div>').join('')||'<div class="empty" style="flex:1;background:none">No tests yet</div>';
+  $('logCard').innerHTML=n?'<table><tr><th>#</th><th>Water (cm)</th><th>Alarm</th></tr>'+tests.map((t,i)=>'<tr><td>'+(i+1)+'</td><td>'+t.cm+'</td><td>'+(t.ok?'✔':'✘')+'</td></tr>').join('')+'</table>':'<div class="empty">Add your first real test above.</div>';
+}
+renderLog();update();
+</script>
+</body>
+</html>
